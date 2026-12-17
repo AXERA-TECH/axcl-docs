@@ -496,9 +496,44 @@ $ sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-12 12
 
 **原因说明**：
 
-AXCL 安装包会编译并安装 PCIe 驱动内核模块，编译内核模块时需要使用当前正在运行内核对应版本的 `linux headers`。如果未安装，或安装的 headers 版本和 `uname -r` 显示的内核版本不一致，驱动编译会失败。
+AXCL 安装包在安装阶段会通过 `/lib/modules/$(uname -r)/build` 编译并安装 PCIe 驱动内核模块，编译时需要使用当前正在运行内核对应版本的 `linux headers` 及构建环境。如果未安装，或安装的 headers 版本与 `uname -r` 显示的内核版本不一致，驱动编译会失败。
 
-**处理方法**：
+**如何判断安装方式**：
+
+能否直接通过 `apt` / `yum` 安装，核心看**当前运行的内核（`uname -r`）是否已经具备匹配的构建树，或能否从已启用的软件源安装对应版本的 headers/devel 包**（通常内核和文件系统均为完整发行版，或厂商软件源专门提供配套内核包时可直接在线安装；若开发板仅移植/定制了 Ubuntu / Debian 文件系统，而内核是厂商 BSP 或自行编译的，软件源中一般没有对应包）。
+
+建议按以下顺序在目标机上检查：
+
+1. **先检查构建树是否已存在**（若已指向有效目录且 `include/config/kernel.release` 与 `uname -r` 一致，则无需重复安装）：
+
+```bash
+$ uname -r
+$ ls -l /lib/modules/$(uname -r)/build
+```
+
+2. **再检查本地已安装包和软件源**：
+
+- ubuntu等debian系：
+
+```bash
+$ dpkg -s linux-headers-$(uname -r) 2>/dev/null
+$ sudo apt update && apt-cache policy linux-headers-$(uname -r)
+```
+
+- centos等redhat系：
+
+```bash
+$ rpm -q kernel-headers-$(uname -r) kernel-devel-$(uname -r)
+$ yum info kernel-headers-$(uname -r) kernel-devel-$(uname -r)
+```
+
+根据结果选择对应处理方式：
+
+- **软件源能查到当前 `uname -r` 对应的 headers/devel 包** → 按下方「完整发行版系统（通过包管理器安装）」直接安装。
+- **属于完整发行版系统，但当前运行的旧内核包已被软件源下线**（或软件源未更新/未启用）→ 优先按下方「完整发行版系统」中的提示更新系统并重启进入新内核，再安装对应 headers/devel 包。
+- **确认当前内核为厂商 BSP 或自编译内核**（软件源中无配套 headers 包，即使文件系统是 Ubuntu / Debian 或基于其定制）→ 按下方「定制内核 / 非完整发行版系统（基于内核源码自编译安装）」处理。
+
+#### 完整发行版系统（通过包管理器安装）
 
 ubuntu等debian系统：
 
@@ -516,8 +551,128 @@ $ sudo yum install -y kernel-headers-$(uname -r) kernel-devel-$(uname -r)
 ```
 
 :::{note}
-如果软件源中没有当前 `uname -r` 对应的 headers/devel 包，先更新系统并重启到新内核，然后再安装对应版本 headers/devel。
+仅适用于内核由包管理器管理的完整发行版系统：若软件源中已下线当前旧内核对应的 headers/devel 包，可先更新系统并重启到新内核后再安装对应版本。若当前内核为厂商 BSP 或自编译内核，请勿安装版本不匹配的 `linux-headers-generic`，也不要尝试通过 `apt upgrade` 升级内核（独立分区加载的 BSP 内核通常不会随之切换），请直接按下方自编译方式处理。
 :::
+
+(custom-linux-headers)=
+#### 定制内核 / 非完整发行版系统（基于内核源码自编译安装）
+
+当系统运行的是厂商 BSP 或自编译内核（常见于 ARM64 / RK3588 / 飞腾等开发板：即使文件系统使用或基于 Ubuntu / Debian 定制，软件源中通常也没有与 `uname -r` 对应的 `linux-headers` 包），且厂商未提供配套 headers 包时，需使用**当前运行内核对应的内核源码与 `.config`** 自行编译并安装匹配的 `linux-headers`。
+
+**前提确认**：
+
+在目标机上确认当前运行的内核版本及编译信息：
+
+```bash
+$ uname -r
+$ cat /proc/version
+```
+
+- 必须使用与当前运行内核**完全一致的内核源码、`.config` 以及内核版本后缀（`LOCALVERSION`）**，否则生成的 headers 路径或驱动模块 `vermagic` 将与运行内核不匹配。
+- 如果目标机内核启用了 `/proc/config.gz`，可通过 `zcat /proc/config.gz > .config` 获取当前内核配置；否则请使用厂商 BSP 或编译该内核时保留的 `.config`。
+- 建议使用与 `/proc/version` 中一致主版本的 `gcc` 编译器。
+
+**方式一：从内核源码打包并安装 `linux-headers-*.deb`（推荐）**
+
+**Step1：安装编译与打包依赖**（在编译机或目标机上执行）
+
+```bash
+$ sudo apt update
+$ sudo apt install -y build-essential bc bison flex libssl-dev libelf-dev rsync kmod cpio fakeroot debhelper dpkg-dev
+```
+
+:::{note}
+- 若使用交叉编译，请同时安装对应目标架构的交叉编译工具链（例如在 x86 主机编译 ARM64 需安装 `gcc-aarch64-linux-gnu`）。
+- 若内核 `.config` 启用了 BTF 调试信息（`CONFIG_DEBUG_INFO_BTF=y`），还需安装 `dwarves`（提供 `pahole`）。
+:::
+
+**Step2：准备内核配置并核对内核版本号**
+
+- 本地编译（在目标机或同架构环境，**最推荐**，可避免交叉编译带来的宿主工具架构不匹配问题）：
+
+```bash
+$ cd <kernel_source_dir>
+$ cp <matching_config> .config
+$ make olddefconfig
+$ make kernelrelease
+```
+
+- 交叉编译（以 x86 主机编译 ARM64 内核为例，请按实际平台调整 `ARCH` 和 `CROSS_COMPILE`）：
+
+```bash
+$ cd <kernel_source_dir>
+$ cp <matching_config> .config
+$ make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+$ make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- kernelrelease
+```
+
+:::{note}
+请确认 `make kernelrelease` 的输出与目标机 `uname -r` **完全一致**。若后缀多出 `+`、`-dirty` 或 Git hash，请检查 `.config` 中的 `CONFIG_LOCALVERSION` / `CONFIG_LOCALVERSION_AUTO` 设置，或保持源码树状态与运行内核一致，也可在编译命令中显式指定 `LOCALVERSION` 对齐。
+:::
+
+**Step3：编译并生成 `linux-headers-*.deb`**
+
+- 本地编译：
+
+```bash
+$ make -j$(nproc) bindeb-pkg
+```
+
+- 交叉编译（以 x86 主机编译 ARM64 为例）：
+
+```bash
+$ make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j$(nproc) bindeb-pkg
+```
+
+编译完成后，会在源码目录的上级目录（`../`）生成 `linux-headers-<kernel_version>_<arch>.deb`（同时生成的 `linux-image-*.deb` 等包无需重复安装）。
+
+**Step4：在目标机上安装 `linux-headers-*.deb`**
+
+将生成的 `linux-headers-*.deb` 拷贝到目标机并安装：
+
+```bash
+$ sudo dpkg -i linux-headers-*.deb
+```
+
+:::{important}
+如果 `linux-headers-*.deb` 是在 x86 主机上为 ARM64 / LoongArch / RISC-V 等架构**交叉编译**生成的，包内 `scripts/` 目录下的辅助工具（如 `scripts/basic/fixdep`、`scripts/mod/modpost`、`scripts/mod/mk_elfconfig` 等）会是 x86 可执行文件，在目标机本地编译 AXCL 驱动时会报 `Exec format error`（可用 `file /usr/src/linux-headers-$(uname -r)/scripts/mod/modpost` 确认架构）：
+
+- 若 `/usr/src/linux-headers-$(uname -r)` 包含完整 `Kconfig` 与 `Kbuild`（如部分发行版或厂商完整头文件包），请在目标机清除旧架构工具后执行 `modules_prepare` 重建（含 `fixdep` 与 `modpost`）：
+
+```bash
+$ cd /usr/src/linux-headers-$(uname -r)
+$ sudo rm -f scripts/basic/fixdep scripts/mod/modpost scripts/mod/mk_elfconfig scripts/mod/*.o
+$ sudo make modules_prepare
+```
+
+- 若为上游内核 `bindeb-pkg` 生成的精简头文件包（目录中不含 `Kconfig`/`Kbuild`，直接执行 `make modules_prepare` 会因缺少 `Kconfig` 报错并可能删除 `include/generated/autoconf.h`），建议优先在目标机（或同架构环境）原生打包，或改用下方**方式二**在目标机对完整内核源码目录执行 `make modules_prepare`。
+:::
+
+**方式二：直接准备内核构建树并软链到 `/lib/modules/$(uname -r)/build`**
+
+如果不便打包 `.deb`（例如非 Debian 系定制系统，或需要避免交叉编译 `bindeb-pkg` 精简包缺少目标机 `scripts` 工具的问题），可直接将与当前运行内核完全一致的完整内核源码/构建目录放到目标机，重建本地构建工具并创建软链接：
+
+```bash
+$ cd <kernel_source_or_build_dir>
+# 若该构建目录是从 x86 交叉编译机拷贝而来，先清理旧宿主架构的辅助工具
+$ rm -f scripts/basic/fixdep scripts/mod/modpost scripts/mod/mk_elfconfig scripts/mod/*.o
+$ make modules_prepare
+$ sudo ln -sfn "$(pwd)" /lib/modules/$(uname -r)/build
+```
+
+:::{note}
+若目标内核启用了 `CONFIG_MODVERSIONS`，该目录中必须保留与当前运行内核同一次完整编译生成的 `Module.symvers`，否则驱动加载时可能报符号版本不匹配。
+:::
+
+**验证安装**：
+
+安装或链接完成后，在目标机上确认 `/lib/modules/$(uname -r)/build` 有效且版本匹配，然后再重新安装 AXCL 驱动包：
+
+```bash
+$ ls -l /lib/modules/$(uname -r)/build
+$ cat /lib/modules/$(uname -r)/build/include/config/kernel.release
+$ ls -l /lib/modules/$(uname -r)/build/Module.symvers
+```
 
 
 

@@ -208,6 +208,12 @@ $ sudo reboot
 $ sudo apt install -y linux-headers-$(uname -r)
 ```
 
+:::{note}
+
+如果当前系统使用的是定制内核（例如开发板仅文件系统为 Ubuntu / Debian，内核为厂商 BSP 或自行编译），且软件源中没有与当前 `uname -r` 匹配的 `linux-headers` 包，需基于实际内核源码自行编译并安装匹配的 `linux-headers`，[参阅FAQ](#custom-linux-headers)。
+
+:::
+
 #### Step4：安装AXCL
 
 ```bash
@@ -274,6 +280,12 @@ $ sudo reboot
 ```bash
 $ sudo yum install -y kernel-headers-$(uname -r) kernel-devel-$(uname -r)
 ```
+
+:::{note}
+
+如果当前系统使用的是定制内核，且软件源中没有与当前 `uname -r` 匹配的 headers/devel 包，[参阅FAQ](#custom-linux-headers)。
+
+:::
 
 #### Step4：安装AXCL
 
@@ -471,7 +483,7 @@ $ lspci
 #### 驱动安装
 
 :::{Warning}
-开发板需要编译支持，依赖 gcc, make, patch, linux-header-$(uname -r) 这几个包。需要提前安装好，或者保证安装时网络可用。
+开发板需要编译支持，依赖 gcc, make, patch, linux-headers-$(uname -r) 这几个包。需要提前安装好，或者保证安装时网络可用；若为定制内核或软件源无法安装对应版本的 `linux-headers`，[参阅FAQ](#custom-linux-headers)。
 :::
 
 将 aarch64 deb 包复制到树莓派开发板上，运行安装命令：
@@ -543,6 +555,10 @@ $ sudo reboot
 ```bash
 $ sudo apt install -y linux-headers-$(uname -r)
 ```
+
+:::{note}
+如果当前系统使用的是定制内核，且软件源中没有与当前 `uname -r` 匹配的 `linux-headers` 包，请基于实际内核源码自行编译并安装匹配的 `linux-headers`，[参阅FAQ](#custom-linux-headers)。
+:::
 
 #### Step4：升级GCC
 UOS 1070 HWE 默认没有安装g++，且gcc版本为8.3.0，而AXCL运行时刻要求C++17标准，最低要求为GCC 9.4.0，因此请参阅 [`gcc更新`](#gccupdate) 子章节更新GCC到9.4.0.
