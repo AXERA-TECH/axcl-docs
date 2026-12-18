@@ -343,6 +343,125 @@ f0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 ```
 
 
+(faq-pcie-bar-window)=
+### 主板 PCIe BAR 窗口不足
+
+#### 典型现象
+
+当主控 PCIe 控制器的内存资源窗口不足，导致内核未能为 AX650 分配 BAR（尤其是 8 MB 的 `BAR0`）时，常见现象如下：
+
+1. `dmesg` 在 PCIe 枚举阶段出现 `BAR 0: no space for [mem size ...]` 或 `failed to assign`，且 `ax_pcie_host_dev` 日志中出现 `[bar0:0x0]`；
+2. `sudo lspci -vvv -d 1f4b:` 中 `Region 0`（或 `Region 1 / 4`）缺失，或显示 `<unassigned>`、`<ignored>`、`[disabled]`；
+3. 安装或开机加载 `axcl_host` 下载 `UBOOT` 固件时，驱动访问未映射的 `bar_virt[0]`（偏移 `0x0c`）触发内核空指针异常（Oops）：
+
+```text
+=====================IMG Header=====================
+szID: UBOOT
+...
+Unable to handle kernel NULL pointer dereference at virtual address 000000000000000c
+...
+pc : axcl_firmware_load+0x.../0x... [axcl_host]
+```
+
+:::{note}
+
+注意区分以下两类不同问题：
+
+- 若 `lspci` 完全查不到 `1f4b:0650` 设备，属于建链或 SPL 问题，请先按[查询设备](#faq_lspci_description)排查；
+- 若 `Region 0 / 1 / 4` 带有 `[virtual]` 且 `Control` 显示 `Mem-`，通常是主控休眠或掉卡导致链路断开，请按[通信异常](#faq-comm-fatal)排查。
+
+:::
+
+#### 排查步骤
+
+*(若开机自动加载 `axcl_host` 直接触发 Oops，可先临时屏蔽 `axcl_host` 开机加载或先拔下子卡进入系统排查。)*
+
+```bash
+# 1. 查看 PCIe 拓扑与同控制器下其他设备的 BAR 占用情况
+$ lspci -tv
+$ sudo lspci -vvv -d 1f4b:
+
+# 2. 查看内核 PCIe 枚举、BAR 分配、iATU 及驱动日志
+$ dmesg | grep -iE "pcie|pci |bar |iatu|axdev|rebar"
+
+# 3. 查看内核实际解析的 PCIe 内存窗口
+$ cat /proc/iomem | grep -i pci
+
+# 4. （ARM 平台）按大端序查看运行中设备树 PCIe 节点的 ranges 和 num-ob-windows
+$ for f in /proc/device-tree/pcie@*/ranges; do
+    echo "=== $f ==="
+    od -tx4 --endian=big -w28 -An "$f"
+  done
+$ for f in /proc/device-tree/pcie@*/num-ob-windows; do
+    echo "=== $f ==="
+    od -tx4 --endian=big -An "$f"
+  done
+```
+
+根据排查结果判断处理方式：
+
+| 现象判断 | 处理方向 |
+| --- | --- |
+| 同控制器下所有设备 32-bit BAR 总和**小于**当前窗口，但因默认排布/对齐导致分配失败 | 可先尝试在内核启动参数（`bootargs` / `GRUB`）追加 `pci=realloc` 重新分配资源 |
+| 同控制器下所有设备 BAR 总需求（例如多卡或经 PCIe Switch 共用）或单个 BAR **超过**当前窗口上限 | 必须扩大主控 PCIe 内存窗口：ARM 平台修改设备树（DTS）`ranges`；x86 平台在 BIOS 中开启 `Above 4G Decoding` 并检查 PCIe MMIO 空间配置 |
+
+#### ARM 平台 DTS 修改原则与示例（以 RK3576 为例）
+
+以 RK3576 的 `pcie0`（`pcie@2a200000`）为例：设备树默认 32-bit Non-Prefetchable MEM 窗口（`0x82000000`）仅为 `0x00e00000`（14 MB，位于 `0x20200000 ~ 0x20ffffff`）。若该控制器经 PCIe Switch 同时挂载了其他设备（例如另一张加速卡已占用 7 MB），剩余 7 MB 在物理上无法容纳 AX650 所需的 8 MB BAR0。
+
+调整设备树 `ranges` 时需遵循以下 4 条原则：
+
+1. **禁止原地放大低 4G 固定小窗口**：如 RK3576 的 `0x20000000 ~ 0x20ffffff` 总共仅 16 MB，直接改大 `0x00e00000` 会越界覆盖其他外设地址；
+2. **从高位 64-bit PCIe 窗口拆分**：从控制器预留的高位 64-bit 窗口（如 RK3576 `pcie0` 的 `0x9_00000000 ~ 0x9_7fffffff`，共 2 GB）拆出一块（例如 256 MB），通过 iATU 映射为 32-bit Non-Prefetchable MEM，剩余部分保留给 64-bit 窗口；
+3. **PCI 总线地址必须避开主控 DDR 物理地址区间**：例如 RK3576 外部 DDR 从 `0x40000000` 开始，32-bit PCI 总线地址可选 `0x30000000`（256 MB 对齐且严格小于 `0x40000000`，同时避开 `0x20000000` 的 Config/IO 区间），避免子卡 Inbound DMA 访问主控内存时与桥窗口冲突；
+4. **注意 `num-ob-windows` 数量与条目顺序**：直接替换原 14 MB 的 `0x82000000` 行而非额外新增 MEM 行，并保持需要地址翻译的 `0x82000000` 行排在 1:1 直通的 `0x83000000` 行之前，以兼容 `num-ob-windows = <2>` 的控制器配置。
+
+RK3576 `pcie0`（`pcie@2a200000`）修改前后对照如下（在板级 `.dts` 中覆写 `&pcie0`）：
+
+- 修改前（默认 32-bit MEM 仅 14 MB）：
+
+```dts
+ranges = <0x00000800 0x0 0x20000000 0x0 0x20000000 0x0 0x00100000
+          0x81000000 0x0 0x20100000 0x0 0x20100000 0x0 0x00100000
+          0x82000000 0x0 0x20200000 0x0 0x20200000 0x0 0x00e00000
+          0x83000000 0x9 0x00000000 0x9 0x00000000 0x0 0x80000000>;
+```
+
+- 修改后（从 `0x9_00000000` 拆出 256 MB 作为 32-bit Non-Prefetchable MEM，剩余 1.75 GB 保留给 64-bit MEM）：
+
+```dts
+&pcie0 {
+    ranges = <0x00000800 0x0 0x20000000 0x0 0x20000000 0x0 0x00100000
+              0x81000000 0x0 0x20100000 0x0 0x20100000 0x0 0x00100000
+              0x82000000 0x0 0x30000000 0x9 0x00000000 0x0 0x10000000
+              0x83000000 0x9 0x10000000 0x9 0x10000000 0x0 0x70000000>;
+};
+```
+
+:::{important}
+
+- Linux 运行态无法动态修改 PCIe Host Bridge 的 `ranges` 窗口，修改设备树后需要重新编译/更新 DTB（或重新打包刷写 `boot.img`）并重启系统生效。
+- 不同 SoC 平台（或同一 SoC 的不同 PCIe 控制器，如 RK3576 `pcie0` 与 `pcie1`）的物理窗口地址、DDR 起始地址及 `ranges` flags（如 `0x82/0x83` 与 `0x02/0x03/0xc3`）各有差异，修改前请务必以主控 TRM 及板端实际查询到的 `ranges` 原文为准。
+
+:::
+
+#### 验证方法
+
+更新 DTB 并重启后，接入 AX650 加速卡执行以下检查：
+
+```bash
+$ dmesg | grep -iE "pci |bar |atu|axdev"
+$ sudo lspci -vvv -d 1f4b: | grep -E "Region|Control|Kernel"
+$ axcl-smi
+```
+
+确认满足以下条件即表示修复生效：
+
+1. `dmesg` 不再出现 `BAR 0: no space`、`failed to assign` 或 `Resources exceed number of ATU entries`；
+2. `ax_pcie_host_dev` 输出的 `[bar0:...]` 为有效非零地址，且 `lspci` 中 `Region 0 / 1 / 4` 均已正常分配；
+3. `axcl_host` 固件加载正常完成，无内核 Oops，`axcl-smi` 可正常识别并显示设备信息（若同总线接有其他 PCIe 设备，请一并复核其工作正常）。
+
+
 (faq-comm-fatal)=
 ### 通信异常
 

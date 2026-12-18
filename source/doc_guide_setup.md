@@ -105,6 +105,37 @@ SecureBoot disabled
 
 
 
+(setup-pcie-bar-window)=
+### PCIe BAR 资源窗口
+
+单张 AX650 加速卡在 PCIe 枚举时需要主控为其分配以下 BAR 内存空间：
+
+| BAR | 典型大小 | 地址类型 | 用途 |
+| --- | --- | --- | --- |
+| BAR0 | 8 MB | 32-bit | 固件加载、共享内存与心跳 |
+| BAR1 | 4 KB ~ 64 KB | 32-bit | Mailbox 通信与中断 |
+| BAR4 | 1 MB（部分固件枚举初期为 16 MB） | 64-bit | 芯片复位控制 |
+
+在部分 ARM / 嵌入式主控平台（例如 RK3576 等）上，设备树默认的 32-bit Non-Prefetchable MEM 窗口较小（例如仅 14 MB）。在**单卡窗口临界**、**多卡接入**、或**经 PCIe Switch 与其他外设共享同一控制器**时，可能出现 BAR 分配失败，导致驱动加载固件阶段触发内核空指针异常。
+
+:::{note}
+
+- **窗口预留建议**：单张 AX650 加速卡对应的 32-bit Non-Prefetchable MEM 窗口建议预留 **≥ 16 MB**；若同一 PCIe 控制器下挂载多张加速卡，或经 PCIe Switch 与其他 PCIe 设备共享窗口，请按所有下游设备 BAR 总需求及自然对齐要求（例如 8 MB 须 8 MB 对齐）预留 **≥ 64 MB ~ 256 MB**。
+
+- **安装驱动前快速自查**：将加速卡接入主控并上电后，执行以下命令确认 BAR 分配正常：
+
+  ```bash
+  $ sudo lspci -vvv -d 1f4b: | grep -E "Region|Control|Kernel"
+  $ dmesg | grep -iE "pci |bar " | grep -iE "no space|failed to assign|1f4b"
+  ```
+
+  - **正常**：`Region 0`（8M）、`Region 1`（4K/64K）、`Region 4`（1M/16M）均分配到有效非零物理地址，且不带 `<unassigned>`、`<ignored>`、`[disabled]`；`dmesg` 中无该设备的 `no space` / `failed to assign` 报错。
+  - **异常**：若任一 Region 缺失或出现上述报错，需先调整主控 PCIe 窗口再安装驱动，[参阅FAQ](#faq-pcie-bar-window)。
+
+:::
+
+
+
 ## 支持列表
 
 SDK已测试过的支持的主控如下表所示：
@@ -134,6 +165,7 @@ SDK已测试过的支持的主控如下表所示：
 
 - PCIe设备（比如[芯茧 M.2](#m2_card_xinjian)或者板卡）会内置一个 FLASH（通常是NOR)，FLASH内需要预先[烧写SPL镜像](#spl_download)，该镜像用于PCIe boot。
 - 将PCIe设备接入主控，**lspci**确认是否能识别到设备，参阅[FAQ 如何查询设备章节](#faq_lspci_description)
+- 确认设备可被识别后，建议同时核对 BAR0 / BAR1 / BAR4 资源已正常分配，避免驱动加载固件时因 BAR 未映射引发异常，参阅[PCIe BAR 资源窗口](#setup-pcie-bar-window)与[FAQ 主板 PCIe BAR 窗口不足](#faq-pcie-bar-window)。
 
 
 
