@@ -147,20 +147,20 @@ CMAKE command: cmake -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFI
 -- Looking for pthread_create in pthread
 -- Looking for pthread_create in pthread - not found
 -- Found Threads: TRUE
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/logger/generated/axcl_logger_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_memory_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_runtime_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_sys_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_run_usrworker_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_dmadim_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_run_model_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_lite_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_ppl_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_transcode_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_hvcp_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_vdec_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_ffmpeg_venc_version.rc (version: 3.16.0)
--- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_ffmpeg_vdec_version.rc (version: 3.16.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/logger/generated/axcl_logger_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_memory_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_runtime_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_sys_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_run_usrworker_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_dmadim_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_run_model_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_lite_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_ppl_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_transcode_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_hvcp_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_sample_vdec_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_ffmpeg_venc_version.rc (version: 3.17.0)
+-- Configured Windows version file: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64/sample/generated/axcl_ffmpeg_vdec_version.rc (version: 3.17.0)
 -- Configuring done (4.6s)
 -- Generating done (0.2s)
 -- Build files have been written to: D:/code/axcl/axcl.win64/axcl/build/out/axcl_win_x64
@@ -334,6 +334,31 @@ $env:AXCL_DUMP_DIR="D:\dump"
 $env:AXCL_DUMP_TYPE="Normal,WithDataSegs"
 ```
 
+(win-vnet-driver)=
+## 虚拟网卡驱动（可选）
+
+标准 Windows 安装包（`axcl_win64_setup_Vx.x.x_*.exe`）默认仅安装标准 PCIe 加速卡驱动（`axcl_pcie.inf`，`Class = System`），不包含虚拟网卡（vnet）驱动。
+
+如需通过 PCIe 通道使用虚拟网卡功能，可从 SDK 源码包（`AX650_SDK_V3.17.0_*.tgz` 或 `axcl.tgz`）的 `axcl/drv/win64/sign/` 目录获取已签名的虚拟网卡驱动包（如 `Signed_axcl_pcie_virtual_ethernet_v3.0.0.7.zip`，包含 `axcl_pcie_virtual_ethernet.{inf,sys,cat}`，`Class = Net`）。
+
+:::{important}
+
+- 标准驱动 `axcl_pcie.inf` 与虚拟网卡驱动 `axcl_pcie_virtual_ethernet.inf` 绑定同一硬件 ID（`PCI\VEN_1F4B&DEV_0650`），同一设备实例不能同时绑定两个驱动。
+- 切换驱动前请先卸载当前已绑定的驱动包，再安装新的驱动包。
+
+:::
+
+安装虚拟网卡驱动后，可通过 `axcl-smi.exe` 启停虚拟网卡（`-d` 指定设备索引号）：
+
+```powershell
+# 1. 启动设备侧 PCIe 虚拟网卡
+.\axcl-smi.exe sh "/soc/scripts/pcie_net2.sh slave"
+
+# 2. 开启 / 关闭指定设备的虚拟网卡
+.\axcl-smi.exe net enable -d 0
+.\axcl-smi.exe net disable -d 0
+```
+
 ## 辅助工具
 
 > [Windows工具包](https://hf-mirror.com/AXERA-TECH/testdata-boxdemo/resolve/main/windows%20develop%20kits.zip)
@@ -363,7 +388,7 @@ $env:AXCL_DUMP_TYPE="Normal,WithDataSegs"
 
 ### 找不到 vnet driver
 
-Windows 发布包已移除 vnet driver，不需要再安装或查找 vnet driver。
+标准 Windows 安装包（`axcl_win64_setup_*.exe`）默认仅安装标准 PCIe 加速卡驱动（`axcl_pcie.inf`），不包含 vnet 驱动；仅使用加速卡功能时不需要安装 vnet 驱动。如需使用 PCIe 虚拟网卡功能，请从 SDK 源码包获取已签名的虚拟网卡驱动，参阅 [虚拟网卡驱动（可选）](#win-vnet-driver)。
 
 ### Crash 后没有生成 `.dmp`
 

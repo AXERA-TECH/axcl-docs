@@ -57,7 +57,7 @@ author = 'kalcohol'
 
 # The full version, including alpha/beta/rc tags
 def get_sdk_version():
-    v = 'V3.16.0'
+    v = 'V3.17.0'
     version_mak_path = os.path.abspath(os.path.join(DOC_SOURCE_DIR, '../build/version.mak'))
     if os.path.exists(version_mak_path):
         with open(version_mak_path, 'r') as f:

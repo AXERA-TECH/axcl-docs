@@ -8,7 +8,7 @@
 
 :::{note}
 
-- SDK V3.4.0（含）已支持IOMMU，**SDK V3.4.0之前的版本IOMMU必须关闭或者设置为pass through模式**。
+- SDK V3.4.0（含）已支持IOMMU，**SDK V3.4.0之前的版本IOMMU必须关闭或者设置为pass through模式**；SDK V3.17.0已修复虚拟机 `iommu=pt` 模式下 `axcl-smi` 异常的问题。
 
 - 如何查询IOMMU已开启？
 
@@ -140,7 +140,7 @@ SecureBoot disabled
 
 SDK已测试过的支持的主控如下表所示：
 
-| 主控/芯片 | 操作系统 | 架构  | deb安装包 |
+| 主控/芯片 | 操作系统 | 架构  | 安装包 |
 | --- | --- | --- | --- |
 | x86 处理器 (Intel / AMD) | CentOS 9 Stream | x86_64 | axcl_host_x86_64_Vxxx.rpm |
 | x86 处理器 (Intel / AMD) | OpenEuler | x86_64 | axcl_host_x86_64_Vxxx.rpm |
@@ -155,7 +155,8 @@ SDK已测试过的支持的主控如下表所示：
 
 :::{note}
 
-​      loongarch64交叉编译工具链：https://github.com/loongson/build-tools/releases/tag/2024.11.01
+- loongarch64交叉编译工具链：https://github.com/loongson/build-tools/releases/tag/2024.11.01
+- SDK V3.17.0 驱动已针对 Linux `5.10`、`6.6+`、`6.12.116` 和 `6.18.62` 等内核接口变化完成适配；不同发行版的补丁内核仍需按实际环境验证。
 
 :::
 
@@ -195,10 +196,17 @@ gcc version 12.2.0 (Debian 12.2.0-14)
 
 ### 安装包
 
-| 安装包关键字 | 架构   | 说明                                               |
-| ------------ | ------ | -------------------------------------------------- |
-| x86_64       | x86_64 | Intel、AMD                                         |
-| aarch64      | ARM64  | raspberry, rocky(rk3588), 飞腾（Phytium, D2000）等 |
+| 安装包关键字 | 架构 | 包格式 | 说明 |
+| --- | --- | --- | --- |
+| `x86_64` | x86_64 | `.deb` / `.rpm` | Intel、AMD |
+| `aarch64` | ARM64 | `.deb` / `.rpm` | Raspberry Pi 5、Rockchip（RK3588 等）、飞腾（Phytium，D2000）等 |
+| `loongarch64` | LoongArch64 | `.deb` / `.rpm` | 龙芯 3A6000 等 |
+
+:::{note}
+
+Debian / Ubuntu / 银河麒麟 / UOS 等系统选择 `.deb` 包，CentOS / OpenEuler / RedHat 系系统选择对应架构的 `.rpm` 包。
+
+:::
 
 :::{important}
 
@@ -242,7 +250,7 @@ $ sudo apt install -y linux-headers-$(uname -r)
 
 :::{note}
 
-如果当前系统使用的是定制内核（例如开发板仅文件系统为 Ubuntu / Debian，内核为厂商 BSP 或自行编译），且软件源中没有与当前 `uname -r` 匹配的 `linux-headers` 包，需基于实际内核源码自行编译并安装匹配的 `linux-headers`，[参阅FAQ](#custom-linux-headers)。
+如果当前系统使用的是定制内核（例如开发板仅文件系统为 Ubuntu / Debian，内核为厂商 BSP 或自行编译），且软件源中没有与当前 `uname -r` 匹配的 `linux-headers` 包，**需基于实际内核源码自行编译并安装匹配的 `linux-headers`**，[参阅FAQ](#custom-linux-headers)。
 
 :::
 
@@ -315,7 +323,7 @@ $ sudo yum install -y kernel-headers-$(uname -r) kernel-devel-$(uname -r)
 
 :::{note}
 
-如果当前系统使用的是定制内核，且软件源中没有与当前 `uname -r` 匹配的 headers/devel 包，[参阅FAQ](#custom-linux-headers)。
+如果当前系统使用的是定制内核，且软件源中没有与当前 `uname -r` 匹配的 headers/devel 包，**需基于实际内核源码自行准备匹配的内核构建环境**，[参阅FAQ](#custom-linux-headers)。
 
 :::
 
@@ -515,7 +523,7 @@ $ lspci
 #### 驱动安装
 
 :::{Warning}
-开发板需要编译支持，依赖 gcc, make, patch, linux-headers-$(uname -r) 这几个包。需要提前安装好，或者保证安装时网络可用；若为定制内核或软件源无法安装对应版本的 `linux-headers`，[参阅FAQ](#custom-linux-headers)。
+开发板需要编译支持，依赖 **gcc、make、patch、linux-headers-$(uname -r)** 这几个包，需要提前安装好或保证安装时网络可用；若为定制内核或软件源无法安装对应版本的 `linux-headers`，**需基于实际内核源码自行编译并安装匹配的 `linux-headers`**，[参阅FAQ](#custom-linux-headers)。
 :::
 
 将 aarch64 deb 包复制到树莓派开发板上，运行安装命令：
@@ -589,7 +597,7 @@ $ sudo apt install -y linux-headers-$(uname -r)
 ```
 
 :::{note}
-如果当前系统使用的是定制内核，且软件源中没有与当前 `uname -r` 匹配的 `linux-headers` 包，请基于实际内核源码自行编译并安装匹配的 `linux-headers`，[参阅FAQ](#custom-linux-headers)。
+如果当前系统使用的是定制内核，且软件源中没有与当前 `uname -r` 匹配的 `linux-headers` 包，**请基于实际内核源码自行编译并安装匹配的 `linux-headers`**，[参阅FAQ](#custom-linux-headers)。
 :::
 
 #### Step4：升级GCC

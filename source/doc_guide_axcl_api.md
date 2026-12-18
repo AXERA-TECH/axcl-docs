@@ -59,7 +59,7 @@ axclError axclrtGetVersion(int32_t *major, int32_t *minor, int32_t *patch);
 
 **使用说明**：
 
-查询系统版本号，同步接口，如 `3.16.0`。
+查询系统版本号，同步接口，如 `3.17.0`。
 
 **参数**：
 
@@ -81,7 +81,7 @@ const char *axclrtGetFullVersion();
 
 **使用说明**：
 
-查询系统完整版本号，同步接口，如 `V3.16.0_yyyymmddhhmmss`。
+查询系统完整版本号，同步接口，如 `V3.17.0_yyyymmddhhmmss`。
 
 **版本说明**：
 
@@ -211,7 +211,7 @@ axclError axclrtGetDeviceList(axclrtDeviceList *deviceList);
 
 **限制**：
 
-无特别限制。
+- 从 `V3.17.0` 起，驱动按设备连接顺序从 `1` 开始分配逻辑 `deviceId`（与 PCIe bus number 解耦），应用层应始终通过本接口按索引获取 `deviceId`，不要将 PCIe bus number 硬编码为 `deviceId`。
 
 ---
 (axclrtsynchronizedevice)=
