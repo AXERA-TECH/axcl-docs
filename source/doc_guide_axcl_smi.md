@@ -138,7 +138,7 @@ AXCL-SMI V2.26.1 BUILD: Feb 13 2025 11:08:47
 | ------ | ------------------------------------------------------------ |
 | --temp | 显示设备芯片结温，单位是摄氏度x1000。                        |
 | --mem  | 显示设备系统详细内存使用情况。                               |
-| --cmm  | 显示设备媒体内存使用情况。如果需要更详细的媒体内存，执行`axcl-smi sh cat /proc/ax_proc/mem_cmm_info -d xx`  (xx是PCIe设备号)。 |
+| --cmm  | 显示设备媒体内存使用情况。如果需要更详细的媒体内存，执行`axcl-smi sh cat /proc/ax_proc/mem_cmm_info -d xx`  (xx是设备索引号)。 |
 | --cpu  | 显示设备CPU利用率。                                          |
 | --npu  | 显示设备NPU利用率。                                          |
 
@@ -267,4 +267,22 @@ $ axcl-smi sh cat /proc/ax_proc/mem_cmm_info -d 0
 ```bash
 $ axcl-smi reboot -d 0
 Do you want to reboot device 0 ? (y/n): y
+```
+
+
+
+### 虚拟网卡开关（net，仅 Windows）
+
+从 `V3.17.0` 起，Windows 平台 `axcl-smi.exe` 支持 `net` 子命令用于开启或关闭 PCIe 虚拟网卡（需已安装虚拟网卡驱动，参阅 [虚拟网卡驱动（可选）](#win-vnet-driver)；Linux 平台不支持该命令）：
+
+| 子命令 | 说明 |
+| --- | --- |
+| `net enable` | 开启指定设备的 PCIe 虚拟网卡 |
+| `net disable` | 关闭指定设备的 PCIe 虚拟网卡 |
+
+**示例**：开启并关闭索引号为 0 的设备虚拟网卡
+
+```powershell
+PS> .\axcl-smi.exe net enable -d 0
+PS> .\axcl-smi.exe net disable -d 0
 ```

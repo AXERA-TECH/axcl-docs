@@ -168,6 +168,8 @@
             0x27: "AX_ID_GDC",
             0x28: "AX_ID_BASE",
             0x29: "AX_ID_ALGO",
+            0x37: "AX_ID_STEREO",
+            0x38: "AX_ID_DIS",
             0x80: "AX_ID_CUST_MIN",
             0xFF: "AX_ID_MAX"
 		};
@@ -334,6 +336,15 @@
 			0x7F: "AX_ERR_BUTT"
 		};
 
+		// ax_vdec_type.h
+		const nativeVdecErrCodes = {
+			0x80: "AX_ERR_VDEC_RUN_ERROR",
+			0x81: "AX_ERR_VDEC_STRM_ERROR",
+			0x82: "AX_ERR_VDEC_NEED_REALLOC_BUF",
+			0x83: "AX_ERR_VDEC_NO_AVAILABLE_GRP",
+			0x84: "AX_ERR_VDEC_STRM_UNSUPPORT_FBC"
+		};
+
         function parseErrorCode() {
             const input = document.getElementById("errorCode").value;
             const errorCode = parseInt(input, 16);
@@ -394,7 +405,11 @@
 				document.getElementById("axclmodule").textContent = "-";
                 document.getElementById("module").textContent = nativeModuleNames[module] || `0x${module.toString(16).toUpperCase()}`;
                 document.getElementById("sub").textContent = `0x${subModule.toString(16).toUpperCase()}`;
-				document.getElementById("errid").textContent = nativeErrCodes[errId] || `0x${errId.toString(16).toUpperCase()}`;
+				let errText = nativeErrCodes[errId];
+				if (!errText && module === 0x08) {
+					errText = nativeVdecErrCodes[errId];
+				}
+				document.getElementById("errid").textContent = errText || `0x${errId.toString(16).toUpperCase()}`;
             }
         }
     </script>

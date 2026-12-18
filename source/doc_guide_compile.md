@@ -11,7 +11,7 @@
 
 - PC： 推荐 ubuntu-22.04.1
 - gcc version 9.2.1 20191025
-- SDK开发包,即：AX650_SDK_Vx.xx.xx.tgz, 比如:AX650_SDK_V3.16.0_yyyymmddhhmmss_NOxxxx.tgz
+- SDK开发包,即：AX650_SDK_Vx.xx.xx.tgz, 比如:AX650_SDK_V3.17.0_yyyymmddhhmmss_NOxxxx.tgz
 
 :::{tip}
 关于工具链的下载、安装和配置请参考<<AX SDK 使用说明.docx>>

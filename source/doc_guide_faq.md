@@ -23,7 +23,7 @@ EP设备的FLASH中需要预置SPL程序。当EP上电后，芯片ROM会首先�
 - FLASH烧录器（推荐）
 - AXDL
   - 按照硬件物料配置SPL，主要是DDR和FLASH。
-  - 按照[SDK编译](#sdk_compile)编译出 **AX650_card_Vxxx.axp**，比如*AX650_card_V3.16.0_yyyymmddhhmmss.axp*。
+  - 按照[SDK编译](#sdk_compile)编译出 **AX650_card_Vxxx.axp**，比如*AX650_card_V3.17.0_yyyymmddhhmmss.axp*。
   - 使用Windows烧录工具**AXDL**烧写这个axp镜像。
 
 
@@ -368,7 +368,8 @@ pc : axcl_firmware_load+0x.../0x... [axcl_host]
 注意区分以下两类不同问题：
 
 - 若 `lspci` 完全查不到 `1f4b:0650` 设备，属于建链或 SPL 问题，请先按[查询设备](#faq_lspci_description)排查；
-- 若 `Region 0 / 1 / 4` 带有 `[virtual]` 且 `Control` 显示 `Mem-`，通常是主控休眠或掉卡导致链路断开，请按[通信异常](#faq-comm-fatal)排查。
+- 若 `Region 0 / 1 / 4` 带有 `[virtual]` 且 `Control` 显示 `Mem-`，通常是主控休眠或掉卡导致链路断开，请按[通信异常](#faq-comm-fatal)排查；
+- 从 `V3.17.0` 起，若主控 PCIe 控制器不支持将 `BAR4` 通过 ReBAR 调整为 1 MB，驱动会在 `dmesg` 打印 `BAR4 does not support 1M rebar resize, supported sizes: 0x..., skip.` 并跳过 resize 继续加载。只要 `lspci` 中 `Region 4` 已分配到有效地址且驱动加载正常，该日志属于正常现象，无需按 BAR 窗口不足处理。
 
 :::
 
@@ -615,7 +616,7 @@ $ sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-12 12
 
 **原因说明**：
 
-AXCL 安装包在安装阶段会通过 `/lib/modules/$(uname -r)/build` 编译并安装 PCIe 驱动内核模块，编译时需要使用当前正在运行内核对应版本的 `linux headers` 及构建环境。如果未安装，或安装的 headers 版本与 `uname -r` 显示的内核版本不一致，驱动编译会失败。
+AXCL 安装包在安装阶段会通过 `/lib/modules/$(uname -r)/build` 编译并安装 PCIe 驱动内核模块，编译时需要使用**当前正在运行内核对应版本的 `linux headers` 及构建环境**。如果未安装，或安装的 headers 版本与 `uname -r` 显示的内核版本不一致，驱动编译会失败。
 
 **如何判断安装方式**：
 
@@ -670,7 +671,7 @@ $ sudo yum install -y kernel-headers-$(uname -r) kernel-devel-$(uname -r)
 ```
 
 :::{note}
-仅适用于内核由包管理器管理的完整发行版系统：若软件源中已下线当前旧内核对应的 headers/devel 包，可先更新系统并重启到新内核后再安装对应版本。若当前内核为厂商 BSP 或自编译内核，请勿安装版本不匹配的 `linux-headers-generic`，也不要尝试通过 `apt upgrade` 升级内核（独立分区加载的 BSP 内核通常不会随之切换），请直接按下方自编译方式处理。
+仅适用于内核由包管理器管理的完整发行版系统：若软件源中已下线当前旧内核对应的 headers/devel 包，可先更新系统并重启到新内核后再安装对应版本。若当前内核为厂商 BSP 或自编译内核，**请勿安装版本不匹配的 `linux-headers-generic`，也不要尝试通过 `apt upgrade` 升级内核**（独立分区加载的 BSP 内核通常不会随之切换），请直接按下方自编译方式处理。
 :::
 
 (custom-linux-headers)=
@@ -764,7 +765,7 @@ $ sudo rm -f scripts/basic/fixdep scripts/mod/modpost scripts/mod/mk_elfconfig s
 $ sudo make modules_prepare
 ```
 
-- 若为上游内核 `bindeb-pkg` 生成的精简头文件包（目录中不含 `Kconfig`/`Kbuild`，直接执行 `make modules_prepare` 会因缺少 `Kconfig` 报错并可能删除 `include/generated/autoconf.h`），建议优先在目标机（或同架构环境）原生打包，或改用下方**方式二**在目标机对完整内核源码目录执行 `make modules_prepare`。
+- 若为上游内核 `bindeb-pkg` 生成的精简头文件包（目录中不含 `Kconfig`/`Kbuild`，**直接执行 `make modules_prepare` 会因缺少 `Kconfig` 报错并可能删除 `include/generated/autoconf.h`**），建议**优先在目标机（或同架构环境）原生打包**，或改用下方**方式二**在目标机对完整内核源码目录执行 `make modules_prepare`。
 :::
 
 **方式二：直接准备内核构建树并软链到 `/lib/modules/$(uname -r)/build`**
@@ -780,7 +781,7 @@ $ sudo ln -sfn "$(pwd)" /lib/modules/$(uname -r)/build
 ```
 
 :::{note}
-若目标内核启用了 `CONFIG_MODVERSIONS`，该目录中必须保留与当前运行内核同一次完整编译生成的 `Module.symvers`，否则驱动加载时可能报符号版本不匹配。
+若目标内核启用了 `CONFIG_MODVERSIONS`，该目录中**必须保留与当前运行内核同一次完整编译生成的 `Module.symvers`**，否则驱动加载时可能报符号版本不匹配。
 :::
 
 **验证安装**：
